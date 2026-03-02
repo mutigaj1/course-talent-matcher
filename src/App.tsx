@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import './App.css';
 import { examplePrompts, suggestionChips } from './data/courses';
+import { getKenyanUniversities } from './data/universities';
 import { recommendCourses } from './lib/matcher';
 
 function App() {
   const [input, setInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [selectedCourseName, setSelectedCourseName] = useState<string | null>(null);
 
   const recommendations = useMemo(() => recommendCourses(input, tags), [input, tags]);
+  const selectedRecommendation = recommendations.find((r) => r.course.name === selectedCourseName) ?? recommendations[0];
 
   const addTag = (tag: string) => {
     if (!tags.includes(tag)) setTags((prev) => [...prev, tag]);
@@ -18,6 +21,7 @@ function App() {
   const resetAll = () => {
     setInput('');
     setTags([]);
+    setSelectedCourseName(null);
   };
 
   return (
@@ -92,10 +96,34 @@ function App() {
               <p>
                 <strong>Related careers:</strong> {rec.course.careers.join(', ')}
               </p>
+              <button
+                className="primary"
+                onClick={() => setSelectedCourseName(rec.course.name)}
+                type="button"
+              >
+                View Kenyan universities & fee estimates
+              </button>
             </article>
           ))}
         </div>
       </section>
+
+      {selectedRecommendation && (
+        <section className="card school-panel" aria-live="polite">
+          <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
+          <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake, sponsorship, and campus.</p>
+          <div className="schools-grid">
+            {getKenyanUniversities(selectedRecommendation.course).map((school) => (
+              <article key={`${selectedRecommendation.course.name}-${school.university}`} className="school-item">
+                <h3>{school.university}</h3>
+                <p><strong>Location:</strong> {school.location}</p>
+                <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
+                <p>{school.notes}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
