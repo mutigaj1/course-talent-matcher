@@ -99,49 +99,56 @@ function App() {
         </div>
 
         {selectedRecommendation && (
-          <div className="card school-panel" aria-live="polite">
-            <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
-            <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake, sponsorship, and campus.</p>
+          <div className="modal-overlay" onClick={() => setSelectedCourseName(null)} role="presentation">
+            <div className="modal-card" role="dialog" aria-modal="true" aria-label={`Schools for ${selectedRecommendation.course.name}`} onClick={(e) => e.stopPropagation()}>
+              <div className="row between">
+                <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
+                <button type="button" className="secondary" onClick={() => setSelectedCourseName(null)}>
+                  Close
+                </button>
+              </div>
+              <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake, sponsorship, and campus.</p>
 
-            <div className="filters">
-              <label>
-                Institution Type
-                <select value={institutionTypeFilter} onChange={(e) => setInstitutionTypeFilter(e.target.value as 'All' | UniversityOption['type'])}>
-                  <option value="All">All</option>
-                  <option value="Public">Public</option>
-                  <option value="Private">Private</option>
-                </select>
-              </label>
+              <div className="filters">
+                <label>
+                  Institution Type
+                  <select value={institutionTypeFilter} onChange={(e) => setInstitutionTypeFilter(e.target.value as 'All' | UniversityOption['type'])}>
+                    <option value="All">All</option>
+                    <option value="Public">Public</option>
+                    <option value="Private">Private</option>
+                  </select>
+                </label>
 
-              <label>
-                County / Location
-                <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)}>
-                  <option value="All">All counties</option>
-                  {availableCounties.map((county) => (
-                    <option key={county} value={county}>{county}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
+                <label>
+                  County / Location
+                  <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)}>
+                    <option value="All">All counties</option>
+                    {availableCounties.map((county) => (
+                      <option key={county} value={county}>{county}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
-            <div className="schools-grid">
-              {filteredUniversities.map((school) => (
-                <article key={`${selectedRecommendation.course.name}-${school.university}`} className="school-item">
-                  <h3>{school.university}</h3>
-                  <p><strong>Type:</strong> {school.type}</p>
-                  <p><strong>County:</strong> {school.county}</p>
-                  <p><strong>Campus/Location:</strong> {school.location}</p>
-                  <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
-                  <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
-                  <p>{school.notes}</p>
-                  <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">
-                    Visit school website
-                  </a>
-                </article>
-              ))}
-              {filteredUniversities.length === 0 && (
-                <p>No schools match the selected filters. Try changing type/county.</p>
-              )}
+              <div className="schools-grid">
+                {filteredUniversities.map((school) => (
+                  <article key={`${selectedRecommendation.course.name}-${school.university}`} className="school-item">
+                    <h3>{school.university}</h3>
+                    <p><strong>Type:</strong> {school.type}</p>
+                    <p><strong>County:</strong> {school.county}</p>
+                    <p><strong>Campus/Location:</strong> {school.location}</p>
+                    <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
+                    <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
+                    <p>{school.notes}</p>
+                    <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">
+                      Visit school website
+                    </a>
+                  </article>
+                ))}
+                {filteredUniversities.length === 0 && (
+                  <p>No schools match the selected filters. Try changing type/county.</p>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -173,7 +180,7 @@ function App() {
                 <p>
                   <strong>Related careers:</strong> {rec.course.careers.join(', ')}
                 </p>
-                <span className="select-hint">{isActive ? 'Currently selected' : 'Click to view schools below'}</span>
+                <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools pop-up'}</span>
               </article>
             );
           })}
