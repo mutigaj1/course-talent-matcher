@@ -12,7 +12,9 @@ function App() {
   const [countyFilter, setCountyFilter] = useState('All');
 
   const recommendations = useMemo(() => recommendCourses(input, tags), [input, tags]);
-  const selectedRecommendation = recommendations.find((r) => r.course.name === selectedCourseName) ?? recommendations[0];
+  const selectedRecommendation = selectedCourseName
+    ? recommendations.find((r) => r.course.name === selectedCourseName) ?? null
+    : null;
   const universityOptions = selectedRecommendation ? getKenyanUniversities(selectedRecommendation.course) : [];
   const availableCounties = Array.from(new Set(universityOptions.map((u) => u.county)));
   const filteredUniversities = universityOptions.filter((u) => {
