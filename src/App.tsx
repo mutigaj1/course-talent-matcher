@@ -1,16 +1,25 @@
 import { useMemo, useState } from 'react';
 import './App.css';
 import { examplePrompts, suggestionChips } from './data/courses';
-import { getKenyanUniversities } from './data/universities';
+import { getKenyanUniversities, type UniversityOption } from './data/universities';
 import { recommendCourses } from './lib/matcher';
 
 function App() {
   const [input, setInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [selectedCourseName, setSelectedCourseName] = useState<string | null>(null);
+  const [institutionTypeFilter, setInstitutionTypeFilter] = useState<'All' | UniversityOption['type']>('All');
+  const [countyFilter, setCountyFilter] = useState('All');
 
   const recommendations = useMemo(() => recommendCourses(input, tags), [input, tags]);
   const selectedRecommendation = recommendations.find((r) => r.course.name === selectedCourseName) ?? recommendations[0];
+  const universityOptions = selectedRecommendation ? getKenyanUniversities(selectedRecommendation.course) : [];
+  const availableCounties = Array.from(new Set(universityOptions.map((u) => u.county)));
+  const filteredUniversities = universityOptions.filter((u) => {
+    const typeOk = institutionTypeFilter === 'All' || u.type === institutionTypeFilter;
+    const countyOk = countyFilter === 'All' || u.county === countyFilter;
+    return typeOk && countyOk;
+  });
 
   const addTag = (tag: string) => {
     if (!tags.includes(tag)) setTags((prev) => [...prev, tag]);
@@ -22,6 +31,8 @@ function App() {
     setInput('');
     setTags([]);
     setSelectedCourseName(null);
+    setInstitutionTypeFilter('All');
+    setCountyFilter('All');
   };
 
   return (
@@ -112,15 +123,46 @@ function App() {
         <section className="card school-panel" aria-live="polite">
           <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
           <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake, sponsorship, and campus.</p>
+
+          <div className="filters">
+            <label>
+              Institution Type
+              <select value={institutionTypeFilter} onChange={(e) => setInstitutionTypeFilter(e.target.value as 'All' | UniversityOption['type'])}>
+                <option value="All">All</option>
+                <option value="Public">Public</option>
+                <option value="Private">Private</option>
+              </select>
+            </label>
+
+            <label>
+              County / Location
+              <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)}>
+                <option value="All">All counties</option>
+                {availableCounties.map((county) => (
+                  <option key={county} value={county}>{county}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <div className="schools-grid">
-            {getKenyanUniversities(selectedRecommendation.course).map((school) => (
+            {filteredUniversities.map((school) => (
               <article key={`${selectedRecommendation.course.name}-${school.university}`} className="school-item">
                 <h3>{school.university}</h3>
-                <p><strong>Location:</strong> {school.location}</p>
+                <p><strong>Type:</strong> {school.type}</p>
+                <p><strong>County:</strong> {school.county}</p>
+                <p><strong>Campus/Location:</strong> {school.location}</p>
                 <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
+                <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
                 <p>{school.notes}</p>
+                <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">
+                  Visit school website
+                </a>
               </article>
             ))}
+            {filteredUniversities.length === 0 && (
+              <p>No schools match the selected filters. Try changing type/county.</p>
+            )}
           </div>
         </section>
       )}
