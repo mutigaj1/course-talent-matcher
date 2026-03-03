@@ -1,0 +1,15 @@
+{
+  "notes": "Admin-managed overrides for institutions. Update this file without touching code.",
+  "entries": [
+    {
+      "course": "Computer Science",
+      "university": "University of Nairobi",
+      "annualFeeKES": "KES 26,000 - 28,500 (gov-sponsored example); self-sponsored varies",
+      "verified": "official",
+      "sourceLinks": [
+        { "name": "UoN Fees", "url": "https://www.uonbi.ac.ke" },
+        { "name": "KUCCPS", "url": "https://www.kuccps.net" }
+      ]
+    }
+  ]
+}

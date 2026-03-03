@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { courses, examplePrompts, suggestionChips } from './data/courses';
 import { getKenyanUniversities, type UniversityOption } from './data/universities';
@@ -26,6 +26,19 @@ const kenyaSourceLinks = [
   { name: 'TVETA', url: 'https://www.tveta.go.ke' },
 ];
 
+type OverridesFile = {
+  notes?: string;
+  entries?: Array<{
+    course: string;
+    university: string;
+    annualFeeKES?: string;
+    intakeDeadlines?: string;
+    notes?: string;
+    sourceLinks?: Array<{ name: string; url: string }>;
+    verified?: 'official' | 'needs-confirmation';
+  }>;
+};
+
 function App() {
   const path = window.location.pathname;
   const isCourseRoute = path.startsWith('/course/');
@@ -47,6 +60,7 @@ function App() {
   const [showFullKcse, setShowFullKcse] = useState(false);
   const [simpleMode, setSimpleMode] = useState(false);
   const [compareCourses, setCompareCourses] = useState<string[]>([]);
+  const [overrides, setOverrides] = useState<OverridesFile | null>(null);
 
   const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
   const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
@@ -56,7 +70,25 @@ function App() {
     ? recommendCourses(input || detailCourse.keywords.join(' '), tags, kcseProfile).find((r) => r.course.name === detailCourse.name) ?? null
     : null;
 
-  const universityOptions = detailCourse ? getKenyanUniversities(detailCourse) : [];
+  useEffect(() => {
+    fetch('/admissions-overrides.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setOverrides(data))
+      .catch(() => setOverrides(null));
+  }, []);
+
+  const universityOptionsBase = detailCourse ? getKenyanUniversities(detailCourse) : [];
+  const universityOptions = universityOptionsBase.map((school) => {
+    const ov = overrides?.entries?.find((e) => e.course === detailCourse?.name && e.university === school.university);
+    return ov
+      ? {
+          ...school,
+          annualFeeKES: ov.annualFeeKES ?? school.annualFeeKES,
+          intakeDeadlines: ov.intakeDeadlines ?? school.intakeDeadlines,
+          notes: ov.notes ?? school.notes,
+        }
+      : school;
+  });
   const availableCounties = Array.from(new Set(universityOptions.map((u) => u.county)));
   const filteredUniversities = universityOptions.filter((u) => {
     const typeOk = institutionTypeFilter === 'All' || u.type === institutionTypeFilter;
@@ -106,6 +138,7 @@ function App() {
               <p className="next-step">{detailRecommendation.nextStep}</p>
               <p><strong>Alternatives:</strong> {detailRecommendation.alternatives.join(', ')}</p>
               <p className="source-note">Source: {detailRecommendation.dataSource}</p>
+              <p className="source-note">Confidence: <strong>{detailRecommendation.confidence}</strong></p>
             </>
           )}
           <p><strong>Related careers:</strong> {detailCourse.careers.join(', ')}</p>
@@ -136,18 +169,29 @@ function App() {
           </div>
 
           <div className="schools-grid">
-            {filteredUniversities.map((school) => (
-              <article key={`${detailCourse.name}-${school.university}`} className="school-item">
-                <h3>{school.university}</h3>
-                <p><strong>Type:</strong> {school.type}</p>
-                <p><strong>County:</strong> {school.county}</p>
-                <p><strong>Campus/Location:</strong> {school.location}</p>
-                <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
-                <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
-                <p>{school.notes}</p>
-                <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">Visit school website</a>
-              </article>
-            ))}
+            {filteredUniversities.map((school) => {
+              const ov = overrides?.entries?.find((e) => e.course === detailCourse.name && e.university === school.university);
+              return (
+                <article key={`${detailCourse.name}-${school.university}`} className="school-item">
+                  <h3>{school.university}</h3>
+                  <p><strong>Type:</strong> {school.type}</p>
+                  <p><strong>County:</strong> {school.county}</p>
+                  <p><strong>Campus/Location:</strong> {school.location}</p>
+                  <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
+                  <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
+                  <p>{school.notes}</p>
+                  {ov?.verified && <p className="source-note">Verification: <strong>{ov.verified}</strong></p>}
+                  {ov?.sourceLinks?.length ? (
+                    <div className="chips">
+                      {ov.sourceLinks.map((s) => (
+                        <a key={`${school.university}-${s.url}`} href={s.url} target="_blank" rel="noreferrer" className="link-btn">{s.name}</a>
+                      ))}
+                    </div>
+                  ) : null}
+                  <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">Visit school website</a>
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -310,6 +354,7 @@ function App() {
               <p className="category">{rec.course.category}</p>
               <p>{rec.course.description}</p>
               <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
+              <p className="source-note">Confidence: <strong>{rec.confidence}</strong></p>
               <div className="row">
                 <button type="button" className="secondary" onClick={() => toggleCompare(rec.course.name)}>
                   {compareCourses.includes(rec.course.name) ? 'Remove from compare' : 'Add to compare'}

@@ -38,6 +38,7 @@ export type Recommendation = {
   fundingTips: string[];
   sourceLinks: Array<{ name: string; url: string }>;
   lastVerified: string;
+  confidence: 'High' | 'Medium';
 };
 
 type CourseRule = {
@@ -368,6 +369,7 @@ export function recommendCourses(freeText: string, tags: string[], profile?: Kcs
     const fitScore = Math.round(Math.min(100, Math.max(20, rawFit * 100)));
 
     const { score: eligibilityScore, note: eligibilityNote, alternatives, level } = computeEligibility(course, profile);
+    const hasSpecificRule = Boolean(rules[course.name]);
     const overallScore = Math.round(fitScore * 0.6 + eligibilityScore * 0.4);
     const nextStep =
       eligibilityScore >= 70
@@ -393,6 +395,7 @@ export function recommendCourses(freeText: string, tags: string[], profile?: Kcs
       fundingTips: fundingTipsByCategory[course.category],
       sourceLinks: officialSources,
       lastVerified: '2026-03-03',
+      confidence: hasSpecificRule ? 'High' : 'Medium',
     };
   });
 
