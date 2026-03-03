@@ -17,8 +17,20 @@ const subjectOptions: Array<keyof KcseProfile['subjectGrades']> = [
   'CRE',
 ];
 
+const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+const kenyaSourceLinks = [
+  { name: 'KUCCPS', url: 'https://www.kuccps.net' },
+  { name: 'HELB', url: 'https://www.helb.co.ke' },
+  { name: 'CUE', url: 'https://www.cue.or.ke' },
+  { name: 'TVETA', url: 'https://www.tveta.go.ke' },
+];
+
 function App() {
-  const courseFromUrl = new URLSearchParams(window.location.search).get('course');
+  const path = window.location.pathname;
+  const isCourseRoute = path.startsWith('/course/');
+  const routeSlug = isCourseRoute ? decodeURIComponent(path.replace('/course/', '')).trim() : null;
+
   const [input, setInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [institutionTypeFilter, setInstitutionTypeFilter] = useState<'All' | UniversityOption['type']>('All');
@@ -37,7 +49,7 @@ function App() {
   const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
   const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
 
-  const detailCourse = courseFromUrl ? courses.find((c) => c.name === courseFromUrl) ?? null : null;
+  const detailCourse = routeSlug ? courses.find((c) => slugify(c.name) === routeSlug) ?? null : null;
   const detailRecommendation = detailCourse
     ? recommendCourses(input || detailCourse.keywords.join(' '), tags, kcseProfile).find((r) => r.course.name === detailCourse.name) ?? null
     : null;
@@ -123,6 +135,22 @@ function App() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section className="card">
+          <h2>Funding + official sources</h2>
+          <p className="hint">Always confirm latest requirements and deadlines directly on official sites.</p>
+          <ul>
+            <li>Check course placement and cut-off details on KUCCPS.</li>
+            <li>Explore loan/financing options on HELB.</li>
+            <li>Verify university accreditation on CUE and TVET accreditation on TVETA.</li>
+          </ul>
+          <div className="chips">
+            {kenyaSourceLinks.map((source) => (
+              <a key={source.name} className="link-btn" href={source.url} target="_blank" rel="noreferrer">{source.name}</a>
+            ))}
+          </div>
+          <p className="source-note">Last updated: 2026-03-03 (EAT)</p>
         </section>
       </main>
     );
@@ -227,7 +255,7 @@ function App() {
       <section className="results" aria-live="polite">
         <div className="row between">
           <h2>Top course matches</h2>
-          <p className="hint">Open a course page for full details and Kenya institutions.</p>
+          <p className="hint">Open a dedicated course page for full details.</p>
         </div>
 
         <div className="grid">
@@ -240,7 +268,7 @@ function App() {
               <p className="category">{rec.course.category}</p>
               <p>{rec.course.description}</p>
               <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
-              <a className="link-btn" href={`/?course=${encodeURIComponent(rec.course.name)}`}>View full course page</a>
+              <a className="link-btn" href={`/course/${slugify(rec.course.name)}`}>View full course page</a>
             </article>
           ))}
         </div>
