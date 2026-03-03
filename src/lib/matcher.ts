@@ -189,6 +189,81 @@ const rules: Record<string, CourseRule> = {
     level: 'Degree',
     alternatives: ['Diploma in Education', 'Psychology'],
   },
+  Cybersecurity: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'B-' },
+      { subject: 'English', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Computer Science', 'Diploma in ICT'],
+  },
+  'Business Administration': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'Mathematics', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Diploma in Business Management', 'Accounting'],
+  },
+  Marketing: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'Business', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Business Administration', 'Diploma in Marketing'],
+  },
+  'International Relations': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'History', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Law', 'Public Administration'],
+  },
+  'Public Health': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Biology', minGrade: 'C+' },
+      { subject: 'English', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Nursing', 'Diploma in Community Health'],
+  },
+  Psychology: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'Biology', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Education (Arts)', 'Social Work'],
+  },
+  'Journalism & Media Studies': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'Kiswahili', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Film & Animation', 'Diploma in Journalism'],
+  },
+  'Graphic Design': {
+    minMean: 'C',
+    criticalSubjects: [{ subject: 'English', minGrade: 'C' }],
+    level: 'Diploma',
+    alternatives: ['Film & Animation', 'Architecture'],
+  },
+  'Film & Animation': {
+    minMean: 'C',
+    criticalSubjects: [{ subject: 'English', minGrade: 'C' }],
+    level: 'Diploma',
+    alternatives: ['Graphic Design', 'Journalism & Media Studies'],
+  },
 };
 
 const officialSources = [
