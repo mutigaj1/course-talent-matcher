@@ -2,7 +2,20 @@ import { useMemo, useState } from 'react';
 import './App.css';
 import { examplePrompts, suggestionChips } from './data/courses';
 import { getKenyanUniversities, type UniversityOption } from './data/universities';
-import { recommendCourses } from './lib/matcher';
+import { gradeScale, recommendCourses, type KcseProfile } from './lib/matcher';
+
+const subjectOptions: Array<keyof KcseProfile['subjectGrades']> = [
+  'Mathematics',
+  'English',
+  'Kiswahili',
+  'Biology',
+  'Chemistry',
+  'Physics',
+  'Business',
+  'Geography',
+  'History',
+  'CRE',
+];
 
 function App() {
   const [input, setInput] = useState('');
@@ -10,11 +23,22 @@ function App() {
   const [selectedCourseName, setSelectedCourseName] = useState<string | null>(null);
   const [institutionTypeFilter, setInstitutionTypeFilter] = useState<'All' | UniversityOption['type']>('All');
   const [countyFilter, setCountyFilter] = useState('All');
+  const [meanGrade, setMeanGrade] = useState<KcseProfile['meanGrade']>('C+');
+  const [preferredLevel, setPreferredLevel] = useState<KcseProfile['preferredLevel']>('Any');
+  const [subjectGrades, setSubjectGrades] = useState<KcseProfile['subjectGrades']>({
+    Mathematics: 'C+',
+    English: 'C+',
+    Biology: 'C+',
+    Chemistry: 'C+',
+    Physics: 'C',
+  });
 
-  const recommendations = useMemo(() => recommendCourses(input, tags), [input, tags]);
+  const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
+  const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
   const selectedRecommendation = selectedCourseName
     ? recommendations.find((r) => r.course.name === selectedCourseName) ?? null
     : null;
+
   const universityOptions = selectedRecommendation ? getKenyanUniversities(selectedRecommendation.course) : [];
   const availableCounties = Array.from(new Set(universityOptions.map((u) => u.county)));
   const filteredUniversities = universityOptions.filter((u) => {
@@ -35,16 +59,17 @@ function App() {
     setSelectedCourseName(null);
     setInstitutionTypeFilter('All');
     setCountyFilter('All');
+    setMeanGrade('C+');
+    setPreferredLevel('Any');
+    setSubjectGrades({ Mathematics: 'C+', English: 'C+', Biology: 'C+', Chemistry: 'C+', Physics: 'C' });
   };
 
   return (
     <main className="page">
       <section className="hero card">
-        <p className="eyebrow">University Course Finder</p>
-        <h1>Type your talents, interests, or skills — get your best-fit courses.</h1>
-        <p className="subtitle">
-          This tool suggests degree options and career paths based on what you enjoy and what you are good at.
-        </p>
+        <p className="eyebrow">Kenya Course Matcher</p>
+        <h1>Match your talents + KCSE profile to the right courses.</h1>
+        <p className="subtitle">Built for Kenyan students: fit score + eligibility score + institution options.</p>
       </section>
 
       <section className="card controls" aria-label="Input preferences">
@@ -53,21 +78,17 @@ function App() {
           id="skills"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Example: I love coding, solving problems, and building things with technology."
+          placeholder="Example: I enjoy coding, math, and solving real problems with technology."
           rows={4}
         />
 
         <div className="row between">
           <h3>Quick tags</h3>
-          <button type="button" className="secondary" onClick={resetAll}>
-            Reset
-          </button>
+          <button type="button" className="secondary" onClick={resetAll}>Reset</button>
         </div>
         <div className="chips">
           {suggestionChips.map((chip) => (
-            <button key={chip} type="button" className="chip" onClick={() => addTag(chip)}>
-              + {chip}
-            </button>
+            <button key={chip} type="button" className="chip" onClick={() => addTag(chip)}>+ {chip}</button>
           ))}
         </div>
 
@@ -76,20 +97,55 @@ function App() {
             <h3>Selected tags</h3>
             <div className="chips">
               {tags.map((tag) => (
-                <button key={tag} className="chip active" onClick={() => removeTag(tag)}>
-                  {tag} ×
-                </button>
+                <button key={tag} className="chip active" onClick={() => removeTag(tag)}>{tag} ×</button>
               ))}
             </div>
           </>
         )}
 
+        <h3>KCSE profile (for eligibility scoring)</h3>
+        <div className="filters">
+          <label>
+            Mean grade
+            <select value={meanGrade} onChange={(e) => setMeanGrade(e.target.value as KcseProfile['meanGrade'])}>
+              {gradeScale.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Preferred entry level
+            <select value={preferredLevel} onChange={(e) => setPreferredLevel(e.target.value as KcseProfile['preferredLevel'])}>
+              <option value="Any">Any</option>
+              <option value="Degree">Degree</option>
+              <option value="Diploma">Diploma</option>
+              <option value="Certificate">Certificate</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="subject-grid">
+          {subjectOptions.map((subject) => (
+            <label key={subject}>
+              {subject}
+              <select
+                value={subjectGrades[subject] ?? ''}
+                onChange={(e) => setSubjectGrades((prev) => ({ ...prev, [subject]: (e.target.value || undefined) as KcseProfile['meanGrade'] | undefined }))}
+              >
+                <option value="">Not provided</option>
+                {gradeScale.map((g) => (
+                  <option key={`${subject}-${g}`} value={g}>{g}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+
         <h3>Need ideas? Try an example</h3>
         <div className="examples">
           {examplePrompts.map((p) => (
-            <button key={p} className="example" onClick={() => setInput(p)}>
-              {p}
-            </button>
+            <button key={p} className="example" onClick={() => setInput(p)}>{p}</button>
           ))}
         </div>
       </section>
@@ -97,7 +153,7 @@ function App() {
       <section className="results" aria-live="polite">
         <div className="row between">
           <h2>Top course matches</h2>
-          <p className="hint">Tap a course card to view schools, fees, and deadlines inline.</p>
+          <p className="hint">Click a course card for Kenya institutions, fees, and intake windows.</p>
         </div>
 
         {selectedRecommendation && (
@@ -105,11 +161,9 @@ function App() {
             <div className="modal-card" role="dialog" aria-modal="true" aria-label={`Schools for ${selectedRecommendation.course.name}`} onClick={(e) => e.stopPropagation()}>
               <div className="row between">
                 <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
-                <button type="button" className="secondary" onClick={() => setSelectedCourseName(null)}>
-                  Close
-                </button>
+                <button type="button" className="secondary" onClick={() => setSelectedCourseName(null)}>Close</button>
               </div>
-              <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake, sponsorship, and campus.</p>
+              <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake and sponsorship.</p>
 
               <div className="filters">
                 <label>
@@ -142,14 +196,10 @@ function App() {
                     <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
                     <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
                     <p>{school.notes}</p>
-                    <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">
-                      Visit school website
-                    </a>
+                    <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">Visit school website</a>
                   </article>
                 ))}
-                {filteredUniversities.length === 0 && (
-                  <p>No schools match the selected filters. Try changing type/county.</p>
-                )}
+                {filteredUniversities.length === 0 && <p>No schools match the selected filters. Try changing type/county.</p>}
               </div>
             </div>
           </div>
@@ -174,15 +224,15 @@ function App() {
               >
                 <div className="row between">
                   <h3>{rec.course.name}</h3>
-                  <span className="badge">{rec.score}% fit</span>
+                  <span className="badge">{rec.overallScore}% overall</span>
                 </div>
                 <p className="category">{rec.course.category}</p>
                 <p>{rec.course.description}</p>
                 <p className="explain">{rec.explanation}</p>
-                <p>
-                  <strong>Related careers:</strong> {rec.course.careers.join(', ')}
-                </p>
-                <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools pop-up'}</span>
+                <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
+                <p className="eligibility-note">{rec.eligibilityNote}</p>
+                <p><strong>Related careers:</strong> {rec.course.careers.join(', ')}</p>
+                <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools list'}</span>
               </article>
             );
           })}

@@ -119,6 +119,12 @@ h2, h3 { margin: 0.8rem 0 0.5rem; }
   font-weight: 700;
 }
 .explain { color: #0f766e; }
+.score-line { margin: 0.35rem 0; color: #0f172a; }
+.eligibility-note {
+  margin: 0.35rem 0;
+  color: #334155;
+  font-size: 0.93rem;
+}
 
 .modal-overlay {
   position: fixed;
@@ -146,6 +152,24 @@ h2, h3 { margin: 0.8rem 0 0.5rem; }
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.7rem;
   margin-bottom: 0.8rem;
+}
+
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.subject-grid label {
+  font-weight: 600;
+  display: grid;
+  gap: 0.35rem;
+}
+.subject-grid select {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.5rem 0.6rem;
+  background: #fff;
 }
 .filters label {
   font-weight: 600;
