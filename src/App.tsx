@@ -120,6 +120,7 @@ function App() {
                 <option value="All">All</option>
                 <option value="Public">Public</option>
                 <option value="Private">Private</option>
+                <option value="TVET">TVET</option>
               </select>
             </label>
 

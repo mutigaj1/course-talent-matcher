@@ -2,7 +2,7 @@ import type { Course } from './courses';
 
 export type UniversityOption = {
   university: string;
-  type: 'Public' | 'Private';
+  type: 'Public' | 'Private' | 'TVET';
   county: string;
   location: string;
   annualFeeKES: string;
@@ -133,6 +133,16 @@ const byCategory: Record<Course['category'], UniversityOption[]> = {
       notes: 'Known for engineering and technology.',
     },
     {
+      university: 'Kisumu National Polytechnic',
+      type: 'TVET',
+      county: 'Kisumu',
+      location: 'Kisumu',
+      annualFeeKES: 'KES 60,000 - 120,000',
+      intakeDeadlines: 'Jan/May/Sep intakes',
+      website: 'https://www.kisumupoly.ac.ke',
+      notes: 'TVET pathway with practical engineering and ICT programs.',
+    },
+    {
       university: 'Strathmore University',
       type: 'Private',
       county: 'Nairobi',
@@ -165,14 +175,24 @@ const byCategory: Record<Course['category'], UniversityOption[]> = {
       notes: 'Popular for accounting and business tracks.',
     },
     {
-      university: 'Strathmore University',
-      type: 'Private',
+      university: 'Kabete National Polytechnic',
+      type: 'TVET',
       county: 'Nairobi',
       location: 'Nairobi',
-      annualFeeKES: 'KES 500,000 - 900,000',
-      intakeDeadlines: 'Rolling admissions',
-      website: 'https://strathmore.edu',
-      notes: 'High-cost private option with strong networks.',
+      annualFeeKES: 'KES 55,000 - 110,000',
+      intakeDeadlines: 'Jan/May/Sep intakes',
+      website: 'https://www.kabetepoly.ac.ke',
+      notes: 'Affordable business diploma/certificate options.',
+    },
+    {
+      university: 'Moi University',
+      type: 'Public',
+      county: 'Uasin Gishu',
+      location: 'Eldoret',
+      annualFeeKES: 'KES 120,000 - 240,000',
+      intakeDeadlines: 'Annual intakes and selected mid-year windows',
+      website: 'https://www.mu.ac.ke',
+      notes: 'Regional public option with commerce programs.',
     },
   ],
   Arts: [
@@ -206,6 +226,16 @@ const byCategory: Record<Course['category'], UniversityOption[]> = {
       website: 'https://www.tukenya.ac.ke',
       notes: 'Good design and creative technology blend.',
     },
+    {
+      university: 'Kenya Institute of Mass Communication',
+      type: 'TVET',
+      county: 'Nairobi',
+      location: 'South B, Nairobi',
+      annualFeeKES: 'KES 70,000 - 140,000',
+      intakeDeadlines: 'Jan/May/Sep intakes',
+      website: 'https://www.kimc.ac.ke',
+      notes: 'Strong practical media and production pathways.',
+    },
   ],
   Health: [
     {
@@ -237,6 +267,16 @@ const byCategory: Record<Course['category'], UniversityOption[]> = {
       intakeDeadlines: 'Multiple intakes each year',
       website: 'https://amref.ac.ke',
       notes: 'Private specialist in health sciences.',
+    },
+    {
+      university: 'Kenya Medical Training College (selected campuses)',
+      type: 'TVET',
+      county: 'Nairobi',
+      location: 'Nationwide campuses',
+      annualFeeKES: 'KES 80,000 - 180,000',
+      intakeDeadlines: 'Biannual intakes depending on program',
+      website: 'https://www.kmtc.ac.ke',
+      notes: 'Major health TVET route for nursing and allied programs.',
     },
   ],
   Law: [
