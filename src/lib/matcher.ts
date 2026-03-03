@@ -49,25 +49,26 @@ type CourseRule = {
 
 const rules: Record<string, CourseRule> = {
   'Medicine (MBChB)': {
-    minMean: 'B+',
+    minMean: 'B',
     criticalSubjects: [
-      { subject: 'Biology', minGrade: 'B+' },
-      { subject: 'Chemistry', minGrade: 'B+' },
+      { subject: 'Biology', minGrade: 'B' },
+      { subject: 'Chemistry', minGrade: 'B' },
       { subject: 'Physics', minGrade: 'B' },
       { subject: 'English', minGrade: 'B' },
     ],
     level: 'Degree',
-    alternatives: ['Nursing', 'Public Health', 'Pharmacy'],
+    alternatives: ['Diploma in Clinical Medicine', 'Nursing', 'Pharmacy'],
   },
   Nursing: {
     minMean: 'C+',
     criticalSubjects: [
       { subject: 'Biology', minGrade: 'C+' },
       { subject: 'Chemistry', minGrade: 'C+' },
+      { subject: 'Physics', minGrade: 'C+' },
       { subject: 'English', minGrade: 'C+' },
     ],
     level: 'Degree',
-    alternatives: ['Public Health', 'Psychology'],
+    alternatives: ['Diploma in KRCHN', 'Public Health', 'Psychology'],
   },
   Pharmacy: {
     minMean: 'C+',
@@ -107,14 +108,12 @@ const rules: Record<string, CourseRule> = {
     alternatives: ['Computer Science', 'Economics', 'Statistics (related)'],
   },
   Law: {
-    minMean: 'B',
+    minMean: 'C+',
     criticalSubjects: [
       { subject: 'English', minGrade: 'B' },
-      { subject: 'Kiswahili', minGrade: 'C+' },
-      { subject: 'History', minGrade: 'C+' },
     ],
     level: 'Degree',
-    alternatives: ['International Relations', 'Business Administration'],
+    alternatives: ['Diploma in Law', 'International Relations', 'Business Administration'],
   },
   'Civil Engineering': {
     minMean: 'C+',
@@ -229,10 +228,12 @@ const rules: Record<string, CourseRule> = {
     minMean: 'C+',
     criticalSubjects: [
       { subject: 'Biology', minGrade: 'C+' },
+      { subject: 'Chemistry', minGrade: 'C+' },
+      { subject: 'Physics', minGrade: 'C+' },
       { subject: 'English', minGrade: 'C+' },
     ],
     level: 'Degree',
-    alternatives: ['Nursing', 'Diploma in Community Health'],
+    alternatives: ['Diploma in Public Health', 'Nursing', 'Diploma in Community Health'],
   },
   Psychology: {
     minMean: 'C+',
@@ -388,7 +389,7 @@ export function recommendCourses(freeText: string, tags: string[], profile?: Kcs
       eligibilityNote,
       alternatives,
       nextStep,
-      dataSource: 'Indicative logic aligned to KUCCPS-style thresholds; verify with institution requirements.',
+      dataSource: 'Indicative logic aligned to KUCCPS/CUE/TVETA patterns; always verify current institutional requirements.',
       fundingTips: fundingTipsByCategory[course.category],
       sourceLinks: officialSources,
       lastVerified: '2026-03-03',
