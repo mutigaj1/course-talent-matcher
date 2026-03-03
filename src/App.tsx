@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import './App.css';
-import { examplePrompts, suggestionChips } from './data/courses';
+import { courses, examplePrompts, suggestionChips } from './data/courses';
 import { getKenyanUniversities, type UniversityOption } from './data/universities';
 import { gradeScale, recommendCourses, type KcseProfile } from './lib/matcher';
 
@@ -18,9 +18,9 @@ const subjectOptions: Array<keyof KcseProfile['subjectGrades']> = [
 ];
 
 function App() {
+  const courseFromUrl = new URLSearchParams(window.location.search).get('course');
   const [input, setInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [selectedCourseName, setSelectedCourseName] = useState<string | null>(null);
   const [institutionTypeFilter, setInstitutionTypeFilter] = useState<'All' | UniversityOption['type']>('All');
   const [countyFilter, setCountyFilter] = useState('All');
   const [meanGrade, setMeanGrade] = useState<KcseProfile['meanGrade']>('C+');
@@ -36,11 +36,13 @@ function App() {
 
   const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
   const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
-  const selectedRecommendation = selectedCourseName
-    ? recommendations.find((r) => r.course.name === selectedCourseName) ?? null
+
+  const detailCourse = courseFromUrl ? courses.find((c) => c.name === courseFromUrl) ?? null : null;
+  const detailRecommendation = detailCourse
+    ? recommendCourses(input || detailCourse.keywords.join(' '), tags, kcseProfile).find((r) => r.course.name === detailCourse.name) ?? null
     : null;
 
-  const universityOptions = selectedRecommendation ? getKenyanUniversities(selectedRecommendation.course) : [];
+  const universityOptions = detailCourse ? getKenyanUniversities(detailCourse) : [];
   const availableCounties = Array.from(new Set(universityOptions.map((u) => u.county)));
   const filteredUniversities = universityOptions.filter((u) => {
     const typeOk = institutionTypeFilter === 'All' || u.type === institutionTypeFilter;
@@ -57,13 +59,74 @@ function App() {
   const resetAll = () => {
     setInput('');
     setTags([]);
-    setSelectedCourseName(null);
     setInstitutionTypeFilter('All');
     setCountyFilter('All');
     setMeanGrade('C+');
     setPreferredLevel('Any');
     setSubjectGrades({ Mathematics: 'C+', English: 'C+', Biology: 'C+', Chemistry: 'C+', Physics: 'C' });
   };
+
+  if (detailCourse) {
+    return (
+      <main className="page">
+        <section className="card">
+          <a href="/" className="link-btn">← Back to matches</a>
+          <h1>{detailCourse.name}</h1>
+          <p className="category">{detailCourse.category}</p>
+          <p>{detailCourse.description}</p>
+          {detailRecommendation && (
+            <>
+              <p className="score-line"><strong>Fit:</strong> {detailRecommendation.fitScore}% · <strong>Eligibility:</strong> {detailRecommendation.eligibilityScore}% · <strong>Overall:</strong> {detailRecommendation.overallScore}%</p>
+              <p className="eligibility-note">{detailRecommendation.eligibilityNote}</p>
+              <p className="next-step">{detailRecommendation.nextStep}</p>
+              <p><strong>Alternatives:</strong> {detailRecommendation.alternatives.join(', ')}</p>
+              <p className="source-note">Source: {detailRecommendation.dataSource}</p>
+            </>
+          )}
+          <p><strong>Related careers:</strong> {detailCourse.careers.join(', ')}</p>
+        </section>
+
+        <section className="card">
+          <h2>Where to study in Kenya</h2>
+          <div className="filters">
+            <label>
+              Institution Type
+              <select value={institutionTypeFilter} onChange={(e) => setInstitutionTypeFilter(e.target.value as 'All' | UniversityOption['type'])}>
+                <option value="All">All</option>
+                <option value="Public">Public</option>
+                <option value="Private">Private</option>
+              </select>
+            </label>
+
+            <label>
+              County / Location
+              <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)}>
+                <option value="All">All counties</option>
+                {availableCounties.map((county) => (
+                  <option key={county} value={county}>{county}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="schools-grid">
+            {filteredUniversities.map((school) => (
+              <article key={`${detailCourse.name}-${school.university}`} className="school-item">
+                <h3>{school.university}</h3>
+                <p><strong>Type:</strong> {school.type}</p>
+                <p><strong>County:</strong> {school.county}</p>
+                <p><strong>Campus/Location:</strong> {school.location}</p>
+                <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
+                <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
+                <p>{school.notes}</p>
+                <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">Visit school website</a>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="page">
@@ -164,95 +227,22 @@ function App() {
       <section className="results" aria-live="polite">
         <div className="row between">
           <h2>Top course matches</h2>
-          <p className="hint">Click a course card for Kenya institutions, fees, and intake windows.</p>
+          <p className="hint">Open a course page for full details and Kenya institutions.</p>
         </div>
 
-        {selectedRecommendation && (
-          <div className="modal-overlay" onClick={() => setSelectedCourseName(null)} role="presentation">
-            <div className="modal-card" role="dialog" aria-modal="true" aria-label={`Schools for ${selectedRecommendation.course.name}`} onClick={(e) => e.stopPropagation()}>
-              <div className="row between">
-                <h2>Where to study in Kenya: {selectedRecommendation.course.name}</h2>
-                <button type="button" className="secondary" onClick={() => setSelectedCourseName(null)}>Close</button>
-              </div>
-              <p className="subtitle">Estimated annual tuition ranges are indicative and can change by intake and sponsorship.</p>
-
-              <div className="filters">
-                <label>
-                  Institution Type
-                  <select value={institutionTypeFilter} onChange={(e) => setInstitutionTypeFilter(e.target.value as 'All' | UniversityOption['type'])}>
-                    <option value="All">All</option>
-                    <option value="Public">Public</option>
-                    <option value="Private">Private</option>
-                  </select>
-                </label>
-
-                <label>
-                  County / Location
-                  <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)}>
-                    <option value="All">All counties</option>
-                    {availableCounties.map((county) => (
-                      <option key={county} value={county}>{county}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="schools-grid">
-                {filteredUniversities.map((school) => (
-                  <article key={`${selectedRecommendation.course.name}-${school.university}`} className="school-item">
-                    <h3>{school.university}</h3>
-                    <p><strong>Type:</strong> {school.type}</p>
-                    <p><strong>County:</strong> {school.county}</p>
-                    <p><strong>Campus/Location:</strong> {school.location}</p>
-                    <p><strong>Estimated annual fees:</strong> {school.annualFeeKES}</p>
-                    <p><strong>Intake deadlines:</strong> {school.intakeDeadlines}</p>
-                    <p>{school.notes}</p>
-                    <a href={school.website} target="_blank" rel="noreferrer" className="link-btn">Visit school website</a>
-                  </article>
-                ))}
-                {filteredUniversities.length === 0 && <p>No schools match the selected filters. Try changing type/county.</p>}
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="grid">
-          {recommendations.map((rec) => {
-            const isActive = selectedRecommendation?.course.name === rec.course.name;
-            return (
-              <article
-                key={rec.course.name}
-                className={`card result ${isActive ? 'active-result' : ''}`}
-                onClick={() => setSelectedCourseName(rec.course.name)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedCourseName(rec.course.name);
-                  }
-                }}
-              >
-                <div className="row between">
-                  <h3>{rec.course.name}</h3>
-                  <span className="badge">{rec.overallScore}% overall</span>
-                </div>
-                <p className="category">{rec.course.category}</p>
-                <p>{rec.course.description}</p>
-                <p className="explain">{rec.explanation}</p>
-                <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
-                <p className="eligibility-note">{rec.eligibilityNote}</p>
-                <details className="card-details" onClick={(e) => e.stopPropagation()}>
-                  <summary>More guidance</summary>
-                  <p className="next-step">{rec.nextStep}</p>
-                  <p><strong>Alternatives:</strong> {rec.alternatives.join(', ')}</p>
-                  <p><strong>Related careers:</strong> {rec.course.careers.join(', ')}</p>
-                  <p className="source-note">Source: {rec.dataSource}</p>
-                </details>
-                <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools list'}</span>
-              </article>
-            );
-          })}
+          {recommendations.map((rec) => (
+            <article key={rec.course.name} className="card result">
+              <div className="row between">
+                <h3>{rec.course.name}</h3>
+                <span className="badge">{rec.overallScore}% overall</span>
+              </div>
+              <p className="category">{rec.course.category}</p>
+              <p>{rec.course.description}</p>
+              <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
+              <a className="link-btn" href={`/?course=${encodeURIComponent(rec.course.name)}`}>View full course page</a>
+            </article>
+          ))}
         </div>
       </section>
     </main>
