@@ -32,6 +32,7 @@ function App() {
     Chemistry: 'C+',
     Physics: 'C',
   });
+  const [showFullKcse, setShowFullKcse] = useState(false);
 
   const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
   const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
@@ -125,8 +126,18 @@ function App() {
           </label>
         </div>
 
+        <div className="row between compact-row">
+          <p className="hint">Add only key subjects, or open full KCSE subjects.</p>
+          <button type="button" className="secondary" onClick={() => setShowFullKcse((v) => !v)}>
+            {showFullKcse ? 'Hide full subjects' : 'Show full subjects'}
+          </button>
+        </div>
+
         <div className="subject-grid">
-          {subjectOptions.map((subject) => (
+          {(showFullKcse
+            ? subjectOptions
+            : (['Mathematics', 'English', 'Biology', 'Chemistry', 'Physics'] as Array<keyof KcseProfile['subjectGrades']>)
+          ).map((subject) => (
             <label key={subject}>
               {subject}
               <select
@@ -231,10 +242,13 @@ function App() {
                 <p className="explain">{rec.explanation}</p>
                 <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
                 <p className="eligibility-note">{rec.eligibilityNote}</p>
-                <p className="next-step">{rec.nextStep}</p>
-                <p><strong>Alternatives:</strong> {rec.alternatives.join(', ')}</p>
-                <p><strong>Related careers:</strong> {rec.course.careers.join(', ')}</p>
-                <p className="source-note">Source: {rec.dataSource}</p>
+                <details className="card-details" onClick={(e) => e.stopPropagation()}>
+                  <summary>More guidance</summary>
+                  <p className="next-step">{rec.nextStep}</p>
+                  <p><strong>Alternatives:</strong> {rec.alternatives.join(', ')}</p>
+                  <p><strong>Related careers:</strong> {rec.course.careers.join(', ')}</p>
+                  <p className="source-note">Source: {rec.dataSource}</p>
+                </details>
                 <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools list'}</span>
               </article>
             );

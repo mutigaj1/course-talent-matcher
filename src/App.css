@@ -12,7 +12,7 @@ body {
 }
 
 .page {
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 1.2rem;
   display: grid;
@@ -135,6 +135,17 @@ h2, h3 { margin: 0.8rem 0 0.5rem; }
   color: #64748b;
   font-size: 0.82rem;
 }
+.card-details {
+  margin-top: 0.35rem;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 0.35rem;
+}
+.card-details summary {
+  cursor: pointer;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.card-details p { margin: 0.35rem 0; }
 
 .modal-overlay {
   position: fixed;
@@ -166,10 +177,11 @@ h2, h3 { margin: 0.8rem 0 0.5rem; }
 
 .subject-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.65rem;
   margin-bottom: 0.8rem;
 }
+.compact-row { margin-bottom: 0.4rem; }
 .subject-grid label {
   font-weight: 600;
   display: grid;
