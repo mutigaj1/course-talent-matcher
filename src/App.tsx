@@ -45,6 +45,8 @@ function App() {
     Physics: 'C',
   });
   const [showFullKcse, setShowFullKcse] = useState(false);
+  const [simpleMode, setSimpleMode] = useState(false);
+  const [compareCourses, setCompareCourses] = useState<string[]>([]);
 
   const kcseProfile = useMemo<KcseProfile>(() => ({ meanGrade, preferredLevel, subjectGrades }), [meanGrade, preferredLevel, subjectGrades]);
   const recommendations = useMemo(() => recommendCourses(input, tags, kcseProfile), [input, tags, kcseProfile]);
@@ -76,7 +78,18 @@ function App() {
     setMeanGrade('C+');
     setPreferredLevel('Any');
     setSubjectGrades({ Mathematics: 'C+', English: 'C+', Biology: 'C+', Chemistry: 'C+', Physics: 'C' });
+    setCompareCourses([]);
   };
+
+  const toggleCompare = (courseName: string) => {
+    setCompareCourses((prev) => {
+      if (prev.includes(courseName)) return prev.filter((c) => c !== courseName);
+      if (prev.length >= 3) return prev;
+      return [...prev, courseName];
+    });
+  };
+
+  const compareRecommendations = recommendations.filter((r) => compareCourses.includes(r.course.name));
 
   if (detailCourse) {
     return (
@@ -141,16 +154,20 @@ function App() {
           <h2>Funding + official sources</h2>
           <p className="hint">Always confirm latest requirements and deadlines directly on official sites.</p>
           <ul>
-            <li>Check course placement and cut-off details on KUCCPS.</li>
-            <li>Explore loan/financing options on HELB.</li>
-            <li>Verify university accreditation on CUE and TVET accreditation on TVETA.</li>
+            {(detailRecommendation?.fundingTips ?? [
+              'Check course placement and cut-off details on KUCCPS.',
+              'Explore loan/financing options on HELB.',
+              'Verify accreditation on CUE/TVETA.',
+            ]).map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
           </ul>
           <div className="chips">
-            {kenyaSourceLinks.map((source) => (
+            {(detailRecommendation?.sourceLinks ?? kenyaSourceLinks).map((source) => (
               <a key={source.name} className="link-btn" href={source.url} target="_blank" rel="noreferrer">{source.name}</a>
             ))}
           </div>
-          <p className="source-note">Last updated: 2026-03-03 (EAT)</p>
+          <p className="source-note">Last updated: {detailRecommendation?.lastVerified ?? '2026-03-03'} (EAT)</p>
         </section>
       </main>
     );
@@ -160,8 +177,8 @@ function App() {
     <main className="page">
       <section className="hero card">
         <p className="eyebrow">Kenya Course Matcher</p>
-        <h1>Match your talents + KCSE profile to the right courses.</h1>
-        <p className="subtitle">Built for Kenyan students: fit score + eligibility score + institution options.</p>
+        <h1>{simpleMode ? 'Find courses that fit you and your KCSE grades.' : 'Match your talents + KCSE profile to the right courses.'}</h1>
+        <p className="subtitle">{simpleMode ? 'For Kenyan students: shows best-fit courses and where to study.' : 'Built for Kenyan students: fit score + eligibility score + institution options.'}</p>
       </section>
 
       <section className="card controls" aria-label="Input preferences">
@@ -176,7 +193,12 @@ function App() {
 
         <div className="row between">
           <h3>Quick tags</h3>
-          <button type="button" className="secondary" onClick={resetAll}>Reset</button>
+          <div className="row">
+            <button type="button" className="secondary" onClick={() => setSimpleMode((v) => !v)}>
+              {simpleMode ? 'Detailed language' : 'Simple language'}
+            </button>
+            <button type="button" className="secondary" onClick={resetAll}>Reset</button>
+          </div>
         </div>
         <div className="chips">
           {suggestionChips.map((chip) => (
@@ -258,6 +280,25 @@ function App() {
           <p className="hint">Open a dedicated course page for full details.</p>
         </div>
 
+        {compareRecommendations.length >= 2 && (
+          <section className="card compare-card">
+            <div className="row between">
+              <h3>Compare selected courses</h3>
+              <button type="button" className="secondary" onClick={() => setCompareCourses([])}>Clear compare</button>
+            </div>
+            <div className="compare-grid">
+              {compareRecommendations.map((rec) => (
+                <article key={`compare-${rec.course.name}`} className="school-item">
+                  <h4>{rec.course.name}</h4>
+                  <p><strong>Overall:</strong> {rec.overallScore}%</p>
+                  <p><strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
+                  <p><strong>Careers:</strong> {rec.course.careers.slice(0, 3).join(', ')}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="grid">
           {recommendations.map((rec) => (
             <article key={rec.course.name} className="card result">
@@ -268,7 +309,12 @@ function App() {
               <p className="category">{rec.course.category}</p>
               <p>{rec.course.description}</p>
               <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
-              <a className="link-btn" href={`/course/${slugify(rec.course.name)}`}>View full course page</a>
+              <div className="row">
+                <button type="button" className="secondary" onClick={() => toggleCompare(rec.course.name)}>
+                  {compareCourses.includes(rec.course.name) ? 'Remove from compare' : 'Add to compare'}
+                </button>
+                <a className="link-btn" href={`/course/${slugify(rec.course.name)}`}>View full course page</a>
+              </div>
             </article>
           ))}
         </div>

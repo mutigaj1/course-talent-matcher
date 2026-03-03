@@ -35,6 +35,9 @@ export type Recommendation = {
   alternatives: string[];
   nextStep: string;
   dataSource: string;
+  fundingTips: string[];
+  sourceLinks: Array<{ name: string; url: string }>;
+  lastVerified: string;
 };
 
 type CourseRule = {
@@ -188,6 +191,22 @@ const rules: Record<string, CourseRule> = {
   },
 };
 
+const officialSources = [
+  { name: 'KUCCPS', url: 'https://www.kuccps.net' },
+  { name: 'HELB', url: 'https://www.helb.co.ke' },
+  { name: 'CUE', url: 'https://www.cue.or.ke' },
+  { name: 'TVETA', url: 'https://www.tveta.go.ke' },
+];
+
+const fundingTipsByCategory: Record<Course['category'], string[]> = {
+  STEM: ['Check HELB loan + bursaries from county governments.', 'Compare public vs private tuition before selecting.'],
+  Business: ['Prioritize institutions with internship links.', 'Check HELB + school-specific partial scholarships.'],
+  Arts: ['Look for portfolio-based scholarships and media foundations.', 'Choose institutions with practical studios/labs.'],
+  Health: ['Confirm clinical placement requirements early.', 'Budget for attachment and clinical materials in addition to tuition.'],
+  Law: ['Check tuition and Law School progression costs.', 'Prioritize institutions with strong moot/clinical programs.'],
+  Education: ['Check TSC-aligned training pathways and school practice costs.', 'Public universities may reduce total training cost.'],
+};
+
 const normalize = (text: string) =>
   text
     .toLowerCase()
@@ -295,6 +314,9 @@ export function recommendCourses(freeText: string, tags: string[], profile?: Kcs
       alternatives,
       nextStep,
       dataSource: 'Indicative logic aligned to KUCCPS-style thresholds; verify with institution requirements.',
+      fundingTips: fundingTipsByCategory[course.category],
+      sourceLinks: officialSources,
+      lastVerified: '2026-03-03',
     };
   });
 
