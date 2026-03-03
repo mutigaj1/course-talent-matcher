@@ -32,6 +32,9 @@ export type Recommendation = {
   matchedKeywords: string[];
   explanation: string;
   eligibilityNote: string;
+  alternatives: string[];
+  nextStep: string;
+  dataSource: string;
 };
 
 type CourseRule = {
@@ -110,6 +113,79 @@ const rules: Record<string, CourseRule> = {
     level: 'Degree',
     alternatives: ['International Relations', 'Business Administration'],
   },
+  'Civil Engineering': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'B-' },
+      { subject: 'Physics', minGrade: 'C+' },
+      { subject: 'Chemistry', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Architecture', 'Diploma in Civil Engineering'],
+  },
+  'Electrical Engineering': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'B-' },
+      { subject: 'Physics', minGrade: 'B-' },
+      { subject: 'Chemistry', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Diploma in Electrical Engineering', 'Computer Science'],
+  },
+  Architecture: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'C+' },
+      { subject: 'English', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Graphic Design', 'Diploma in Architecture'],
+  },
+  Accounting: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'C+' },
+      { subject: 'English', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Finance', 'Business Administration'],
+  },
+  Finance: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'C+' },
+      { subject: 'English', minGrade: 'C+' },
+      { subject: 'Business', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Accounting', 'Economics'],
+  },
+  Economics: {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'B-' },
+      { subject: 'English', minGrade: 'C+' },
+    ],
+    level: 'Degree',
+    alternatives: ['Finance', 'Business Administration'],
+  },
+  'Education (Science)': {
+    minMean: 'C+',
+    criticalSubjects: [
+      { subject: 'Mathematics', minGrade: 'C+' },
+      { subject: 'Biology', minGrade: 'C+' },
+      { subject: 'Physics', minGrade: 'C' },
+    ],
+    level: 'Degree',
+    alternatives: ['Education (Arts)', 'Diploma in Education'],
+  },
+  'Education (Arts)': {
+    minMean: 'C+',
+    criticalSubjects: [{ subject: 'English', minGrade: 'C+' }],
+    level: 'Degree',
+    alternatives: ['Diploma in Education', 'Psychology'],
+  },
 };
 
 const normalize = (text: string) =>
@@ -140,12 +216,17 @@ const defaultRuleFor = (course: Course): CourseRule => ({
   alternatives: ['Diploma pathway in related field', 'Certificate pathway then upgrade'],
 });
 
-function computeEligibility(course: Course, profile?: KcseProfile): { score: number; note: string } {
+function computeEligibility(course: Course, profile?: KcseProfile): { score: number; note: string; alternatives: string[]; level: CourseRule['level'] } {
+  const rule = rules[course.name] ?? defaultRuleFor(course);
   if (!profile) {
-    return { score: 55, note: 'Add KCSE grades to get an accurate eligibility score.' };
+    return {
+      score: 55,
+      note: 'Add KCSE grades to get an accurate eligibility score.',
+      alternatives: rule.alternatives,
+      level: rule.level,
+    };
   }
 
-  const rule = rules[course.name] ?? defaultRuleFor(course);
   const meanGap = toPoints(profile.meanGrade) - toPoints(rule.minMean);
   const meanScore = Math.max(0, Math.min(100, 70 + meanGap * 12));
 
@@ -178,7 +259,7 @@ function computeEligibility(course: Course, profile?: KcseProfile): { score: num
       ? 'Eligible on current KCSE profile (indicative). Confirm with KUCCPS/institution requirements.'
       : `Currently below typical cut-offs. Consider alternatives: ${rule.alternatives.join(', ')}.${missing.length ? ` Add grades for: ${missing.join(', ')}.` : ''}`;
 
-  return { score, note };
+  return { score, note, alternatives: rule.alternatives, level: rule.level };
 }
 
 export function recommendCourses(freeText: string, tags: string[], profile?: KcseProfile): Recommendation[] {
@@ -191,15 +272,30 @@ export function recommendCourses(freeText: string, tags: string[], profile?: Kcs
     const rawFit = matchedKeywords.length / Math.max(courseWords.length, 1);
     const fitScore = Math.round(Math.min(100, Math.max(20, rawFit * 100)));
 
-    const { score: eligibilityScore, note: eligibilityNote } = computeEligibility(course, profile);
+    const { score: eligibilityScore, note: eligibilityNote, alternatives, level } = computeEligibility(course, profile);
     const overallScore = Math.round(fitScore * 0.6 + eligibilityScore * 0.4);
+    const nextStep =
+      eligibilityScore >= 70
+        ? `Next step: check current ${level.toLowerCase()} intake and KUCCPS/direct application windows.`
+        : `Next step: start with ${alternatives[0] ?? 'a related diploma/certificate pathway'} and then upgrade.`;
 
     const topMatch = matchedKeywords.slice(0, 3);
     const explanation = topMatch.length
       ? `Match factors: ${topMatch.join(', ')}.`
       : `Potential fit based on broad interests in ${course.category.toLowerCase()}.`;
 
-    return { course, fitScore, eligibilityScore, overallScore, matchedKeywords, explanation, eligibilityNote };
+    return {
+      course,
+      fitScore,
+      eligibilityScore,
+      overallScore,
+      matchedKeywords,
+      explanation,
+      eligibilityNote,
+      alternatives,
+      nextStep,
+      dataSource: 'Indicative logic aligned to KUCCPS-style thresholds; verify with institution requirements.',
+    };
   });
 
   return recs.sort((a, b) => b.overallScore - a.overallScore).slice(0, 8);

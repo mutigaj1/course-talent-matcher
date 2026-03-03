@@ -231,7 +231,10 @@ function App() {
                 <p className="explain">{rec.explanation}</p>
                 <p className="score-line"><strong>Fit:</strong> {rec.fitScore}% · <strong>Eligibility:</strong> {rec.eligibilityScore}%</p>
                 <p className="eligibility-note">{rec.eligibilityNote}</p>
+                <p className="next-step">{rec.nextStep}</p>
+                <p><strong>Alternatives:</strong> {rec.alternatives.join(', ')}</p>
                 <p><strong>Related careers:</strong> {rec.course.careers.join(', ')}</p>
+                <p className="source-note">Source: {rec.dataSource}</p>
                 <span className="select-hint">{isActive ? 'Currently selected' : 'Click to open schools list'}</span>
               </article>
             );

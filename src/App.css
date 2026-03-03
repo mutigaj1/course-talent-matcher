@@ -125,6 +125,16 @@ h2, h3 { margin: 0.8rem 0 0.5rem; }
   color: #334155;
   font-size: 0.93rem;
 }
+.next-step {
+  margin: 0.35rem 0;
+  color: #0b3b8a;
+  font-weight: 600;
+}
+.source-note {
+  margin: 0.35rem 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
 
 .modal-overlay {
   position: fixed;
